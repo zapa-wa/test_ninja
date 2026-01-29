@@ -51,7 +51,7 @@ if 'indice' not in st.session_state:
     st.session_state.finalizado = False
 
 # 3. Interfaz
-st.title("⚖️ Evaluador Jurídico")
+st.title("⚖️ Test Ninja")
 st.divider()
 
 if not st.session_state.finalizado:
@@ -116,3 +116,4 @@ else:
         st.session_state.respondido = False
         st.session_state.finalizado = False
         st.rerun()
+
