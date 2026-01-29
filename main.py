@@ -1,6 +1,9 @@
 import streamlit as st
 
-# 1. Configuración de datos (Las 5 preguntas)
+# Configuración de página
+st.set_page_config(page_title="Simulador Oposiciones", page_icon="⚖️")
+
+# 1. Datos del Test
 if 'preguntas' not in st.session_state:
     st.session_state.preguntas = [
         {
@@ -40,57 +43,76 @@ if 'preguntas' not in st.session_state:
         }
     ]
 
-# 2. Inicialización de variables de estado
+# 2. Inicialización de estados
 if 'indice' not in st.session_state:
     st.session_state.indice = 0
     st.session_state.puntos = 0
+    st.session_state.respondido = False
     st.session_state.finalizado = False
 
-# 3. Interfaz de Usuario
-st.title("⚖️ Simulador de Oposiciones")
+# 3. Interfaz
+st.title("⚖️ Evaluador Jurídico")
+st.divider()
 
 if not st.session_state.finalizado:
-    pregunta_actual = st.session_state.preguntas[st.session_state.indice]
-    
-    # Barra de progreso
-    progreso = (st.session_state.indice) / len(st.session_state.preguntas)
+    progreso = st.session_state.indice / len(st.session_state.preguntas)
     st.progress(progreso)
-    st.write(f"**Pregunta {st.session_state.indice + 1} de {len(st.session_state.preguntas)}**")
-
-    # Mostrar enunciado
-    st.subheader(pregunta_actual["enunciado"])
     
-    # Formulario para evitar recargas molestas
-    with st.form(key=f"form_{st.session_state.indice}"):
-        respuesta = st.radio("Selecciona tu respuesta:", pregunta_actual["opciones"])
-        boton_enviar = st.form_submit_button("Confirmar respuesta")
+    pregunta = st.session_state.preguntas[st.session_state.indice]
+    st.subheader(f"Pregunta {st.session_state.indice + 1}:")
+    st.write(pregunta["enunciado"])
 
-        if boton_enviar:
-            if respuesta == pregunta_actual["correcta"]:
-                st.success(f"✅ ¡Correcto! {pregunta_actual['explicacion']}")
+    # Formulario de respuesta
+    with st.form(key=f"quiz_form_{st.session_state.indice}"):
+        seleccion = st.radio("Elige la opción correcta:", pregunta["opciones"], index=0)
+        submit = st.form_submit_button("Confirmar Respuesta")
+        
+        if submit:
+            st.session_state.respondido = True
+            if seleccion == pregunta["correcta"]:
                 st.session_state.puntos += 1
+                st.session_state.last_result = "success"
             else:
-                st.error(f"❌ Incorrecto. La respuesta era: {pregunta_actual['correcta']}")
-                st.info(f"Nota: {pregunta_actual['explicacion']}")
-            
-            # Botón para pasar a la siguiente
-            st.session_state.indice += 1
-            
-            if st.session_state.indice < len(st.session_state.preguntas):
-                st.button("Siguiente pregunta ➡️")
+                st.session_state.last_result = "error"
+
+    # Feedback y Navegación (FUERA del formulario)
+    if st.session_state.respondido:
+        if st.session_state.last_result == "success":
+            st.success(f"✅ ¡Correcto! {pregunta['explicacion']}")
+        else:
+            st.error(f"❌ Incorrecto. La respuesta era: {pregunta['correcta']}")
+            st.info(f"Explicación: {pregunta['explicacion']}")
+        
+        if st.button("Siguiente Pregunta ➡️"):
+            if st.session_state.indice < len(st.session_state.preguntas) - 1:
+                st.session_state.indice += 1
+                st.session_state.respondido = False
+                st.rerun()
             else:
                 st.session_state.finalizado = True
-                st.button("Ver resultados finales")
+                st.rerun()
 
 else:
-    # Pantalla final de resultados
+    # Pantalla de Puntuación Final
     st.balloons()
-    st.header("¡Test Finalizado!")
-    nota = (st.session_state.puntos / len(st.session_state.preguntas)) * 10
-    st.metric("Tu Nota", f"{nota}/10", f"{st.session_state.puntos} aciertos")
+    st.header("📊 Resultado del Examen")
     
-    if st.button("Reiniciar Test"):
+    total = len(st.session_state.preguntas)
+    score = st.session_state.puntos
+    porcentaje = (score / total) * 100
+    
+    col1, col2 = st.columns(2)
+    col1.metric("Aciertos", f"{score} / {total}")
+    col2.metric("Nota Final", f"{porcentaje:.1f}%")
+
+    if porcentaje >= 50:
+        st.success("🎉 ¡Apto! Tienes buenos conocimientos de la base constitucional.")
+    else:
+        st.warning("📚 Sigue repasando. La constancia es la clave en la oposición.")
+
+    if st.button("Repetir Examen"):
         st.session_state.indice = 0
         st.session_state.puntos = 0
+        st.session_state.respondido = False
         st.session_state.finalizado = False
         st.rerun()
